@@ -9,9 +9,9 @@ export default function Logo({ className = "w-8 h-8", subtitle }: { className?: 
           <Users className={`${className} text-white`} />
         </div>
       </div>
-      <div className="flex flex-col -space-y-1">
-        <span className="text-xl font-black tracking-tighter text-gray-900 uppercase">Find My</span>
-        <span className="text-xl font-black tracking-tighter text-primary uppercase">Toilet</span>
+      <div className="flex flex-col -space-y-1 text-left">
+        <span className="text-xl font-black tracking-tighter text-gray-900 uppercase">Toilet</span>
+        <span className="text-xl font-black tracking-tighter text-primary uppercase">Finder</span>
         {subtitle && <div className="pt-1 flex items-center gap-1">{subtitle}</div>}
       </div>
     </div>

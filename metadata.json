@@ -1,5 +1,5 @@
 {
-  "name": "Find My Toilet",
+  "name": "Toilet Finder",
   "description": "A community-driven restroom locator helping citizens find clean and accessible toilets nearby.",
   "requestFramePermissions": [
     "geolocation"
