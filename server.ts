@@ -1,10 +1,12 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import express from "express";
 import { createServer as createViteServer } from "vite";
 import Database from "better-sqlite3";
 import path from "path";
 
-import { searchRestroomsInArea } from "./services/geminiService";
+import { searchRestroomsInArea } from "./src/services/geminiService";
+
+dotenv.config({ path: [".env.local", ".env"] });
 
 const db = new Database("loolocate.db");
 
@@ -135,6 +137,10 @@ async function startServer() {
 
   app.post("/api/restrooms/search", async (req, res) => {
     const { latitude, longitude } = req.body;
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(503).json({ error: "GEMINI_API_KEY is not configured on the server" });
+      return;
+    }
     try {
       const results = await searchRestroomsInArea(latitude, longitude);
       res.json(results);
@@ -158,7 +164,7 @@ async function startServer() {
     });
   }
 
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);
   });
