@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import MapView from './components/MapView';
 import Filters from './components/Filters';
 import RestroomDetails from './components/RestroomDetails';
@@ -25,7 +25,9 @@ export default function App() {
   const [shouldCenter, setShouldCenter] = useState(false);
   const [emergencyMode, setEmergencyMode] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const hasCenteredRef = useRef(false);
   
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
@@ -68,7 +70,8 @@ export default function App() {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (userLocation && !shouldCenter) {
+    if (userLocation && !hasCenteredRef.current) {
+      hasCenteredRef.current = true;
       setShouldCenter(true);
     }
   }, [userLocation]);
@@ -80,11 +83,32 @@ export default function App() {
   const fetchRestrooms = async () => {
     try {
       const response = await fetch('/api/restrooms');
-      const data = await response.json();
-      setRestrooms(data);
-      setLoading(false);
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok) {
+        const message =
+          payload && typeof payload === 'object' && 'error' in payload && typeof (payload as { error?: unknown }).error === 'string'
+            ? (payload as { error: string }).error
+            : `Failed to load restrooms (HTTP ${response.status})`;
+        throw new Error(message);
+      }
+
+      if (!Array.isArray(payload)) {
+        throw new Error('Unexpected response from /api/restrooms');
+      }
+
+      setRestrooms(payload as Restroom[]);
+      setApiError(null);
     } catch (error) {
       console.error('Error fetching restrooms:', error);
+      setRestrooms([]);
+      setApiError(error instanceof Error ? error.message : 'Could not load restrooms');
+    } finally {
       setLoading(false);
     }
   };
@@ -155,7 +179,8 @@ export default function App() {
   };
 
   const applyFilters = () => {
-    let filtered = restrooms.filter(r => {
+    const list = Array.isArray(restrooms) ? restrooms : [];
+    let filtered = list.filter(r => {
       if (userType === 'infant' && r.has_baby_changing === 0) return false;
       if (filters.accessible && r.is_accessible === 0) return false;
       if (filters.family && r.has_baby_changing === 0) return false;
@@ -368,6 +393,23 @@ export default function App() {
       </header>
 
       <main className="w-full h-full pt-16">
+        {apiError && (
+          <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[4500] w-[92%] max-w-md bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-2xl shadow-xl flex items-center justify-between gap-3">
+            <div className="text-xs sm:text-sm font-bold leading-snug">
+              <p>Could not load restrooms from server.</p>
+              <p className="text-[11px] font-medium text-red-600 mt-0.5">{apiError}</p>
+            </div>
+            <button
+              onClick={() => {
+                setLoading(true);
+                fetchRestrooms();
+              }}
+              className="shrink-0 px-3 py-1.5 bg-red-600 text-white text-xs font-black rounded-xl hover:bg-red-700 transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         {loading ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-4">
             <Loader2 className="w-12 h-12 text-primary animate-spin" />
