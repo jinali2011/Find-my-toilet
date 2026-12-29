@@ -39,17 +39,31 @@ const VALID_ISSUE_TYPES = new Set(["dirty", "broken", "access", "closed"]);
 
 let supabaseClient: SupabaseClient | null = null;
 
+function cleanEnvValue(value?: string): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim() || undefined;
+  }
+  return trimmed || undefined;
+}
+
 function getSupabaseConfig(): { url?: string; key?: string; missing: string[] } {
-  const url =
+  const url = cleanEnvValue(
     process.env.SUPABASE_URL ||
     process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.VITE_SUPABASE_URL;
-  const key =
+    process.env.VITE_SUPABASE_URL
+  );
+  const key = cleanEnvValue(
     process.env.SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
     process.env.SUPABASE_ANON_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
 
   const missing: string[] = [];
   if (!url) missing.push("SUPABASE_URL");
@@ -66,12 +80,20 @@ function getSupabase(): { client: SupabaseClient | null; error?: string } {
     };
   }
   if (!supabaseClient) {
-    supabaseClient = createClient(url, key, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
+    try {
+      supabaseClient = createClient(url, key, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Invalid Supabase configuration";
+      return {
+        client: null,
+        error: `Supabase config error: ${msg}`,
+      };
+    }
   }
   return { client: supabaseClient };
 }
