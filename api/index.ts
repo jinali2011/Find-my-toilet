@@ -39,11 +39,31 @@ const VALID_ISSUE_TYPES = new Set(["dirty", "broken", "access", "closed"]);
 
 let supabaseClient: SupabaseClient | null = null;
 
-function getSupabase(): SupabaseClient | null {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+function getSupabaseConfig(): { url?: string; key?: string; missing: string[] } {
+  const url =
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL;
+  const key =
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  const missing: string[] = [];
+  if (!url) missing.push("SUPABASE_URL");
+  if (!key) missing.push("SUPABASE_PUBLISHABLE_KEY");
+  return { url, key, missing };
+}
+
+function getSupabase(): { client: SupabaseClient | null; error?: string } {
+  const { url, key, missing } = getSupabaseConfig();
   if (!url || !key) {
-    return null;
+    return {
+      client: null,
+      error: `Missing server env var(s): ${missing.join(", ")}`,
+    };
   }
   if (!supabaseClient) {
     supabaseClient = createClient(url, key, {
@@ -53,7 +73,7 @@ function getSupabase(): SupabaseClient | null {
       },
     });
   }
-  return supabaseClient;
+  return { client: supabaseClient };
 }
 
 function toRestroomResponse(row: RestroomRow) {
@@ -157,9 +177,9 @@ const app = express();
 app.use(express.json());
 
 app.get("/api/restrooms", async (_req: Request, res: Response) => {
-  const supabase = getSupabase();
+  const { client: supabase, error: configError } = getSupabase();
   if (!supabase) {
-    res.status(503).json({ error: "Supabase is not configured on the server" });
+    res.status(503).json({ error: configError });
     return;
   }
 
@@ -178,9 +198,9 @@ app.get("/api/restrooms", async (_req: Request, res: Response) => {
 });
 
 app.post("/api/restrooms", async (req: Request, res: Response) => {
-  const supabase = getSupabase();
+  const { client: supabase, error: configError } = getSupabase();
   if (!supabase) {
-    res.status(503).json({ error: "Supabase is not configured on the server" });
+    res.status(503).json({ error: configError });
     return;
   }
 
@@ -259,9 +279,9 @@ app.post("/api/restrooms/search", async (req: Request, res: Response) => {
 });
 
 app.post("/api/restrooms/:id/reviews", async (req: Request, res: Response) => {
-  const supabase = getSupabase();
+  const { client: supabase, error: configError } = getSupabase();
   if (!supabase) {
-    res.status(503).json({ error: "Supabase is not configured on the server" });
+    res.status(503).json({ error: configError });
     return;
   }
 
@@ -305,9 +325,9 @@ app.post("/api/restrooms/:id/reviews", async (req: Request, res: Response) => {
 });
 
 app.post("/api/restrooms/:id/reports", async (req: Request, res: Response) => {
-  const supabase = getSupabase();
+  const { client: supabase, error: configError } = getSupabase();
   if (!supabase) {
-    res.status(503).json({ error: "Supabase is not configured on the server" });
+    res.status(503).json({ error: configError });
     return;
   }
 
