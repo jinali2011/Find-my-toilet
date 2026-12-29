@@ -315,19 +315,20 @@ export default function App() {
     <div className="relative w-full h-full bg-white overflow-hidden">
       <header className="absolute top-0 left-0 right-0 z-[1001] bg-white/80 backdrop-blur-md border-b border-gray-100 px-4 sm:px-6 py-3 sm:py-4 flex justify-between items-center">
         <div className="flex items-center gap-2 sm:gap-3">
-          <Logo className="w-6 h-6 sm:w-8 h-8" />
-          <div className="flex flex-col">
-            <h1 className="text-lg sm:text-xl font-black text-gray-900 tracking-tighter leading-none">Toilet Finder</h1>
-            <div className="flex items-center gap-1">
-              <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-widest text-gray-400">Copenhagen</span>
-              {isPremium && (
-                <div className="flex items-center gap-0.5 bg-primary/10 px-1 rounded text-primary">
-                  <Zap className="w-2 h-2 fill-primary" />
-                  <span className="text-[7px] font-black uppercase tracking-widest">Premium</span>
-                </div>
-              )}
-            </div>
-          </div>
+          <Logo
+            className="w-6 h-6 sm:w-8 sm:h-8"
+            subtitle={
+              <>
+                <span className="text-[7px] sm:text-[8px] font-black uppercase tracking-widest text-gray-400">Copenhagen</span>
+                {isPremium && (
+                  <div className="flex items-center gap-0.5 bg-primary/10 px-1 rounded text-primary">
+                    <Zap className="w-2 h-2 fill-primary" />
+                    <span className="text-[7px] font-black uppercase tracking-widest">Premium</span>
+                  </div>
+                )}
+              </>
+            }
+          />
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-3">
